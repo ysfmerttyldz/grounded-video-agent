@@ -8,7 +8,7 @@ report/tables/tab_search_cost.tex   images, calls, tokens and time of one questi
 report/tables/tab_search_gains.tex  all differences with their intervals, for the supplement
 report/tables/numbers.tex           one LaTeX command per number, for example \\GainSevenDeve, so no result is typed by hand
 
-A run that is not finished yet is left out, and its cells show the word "run". Run this again when all runs are complete.
+A run that is not finished yet is left out, and its cells show a dash. Only the even looks of the 7B on NExT-GQA were not completed.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from src.eval.search_runs import DATASETS, MODELS, RAW, even_with_check, gain, l
 
 WORDS = {"7b": "Seven", "35b": "Large", "nextgqa": "Next", "deveqa": "Deve", "lvbench": "Five", "lvbench15": "Fifteen", "lvbench30": "Thirty"}
 SMALL = r"{\scriptsize "  # only the table uses small letters for the intervals
-OPEN = r"\textcolor{gray}{\emph{run}}"  # a cell whose run is not finished yet
+OPEN = "--"  # a cell whose run was not completed
 ENOUGH = 1.0  # a run is shown when all its questions are answered, because interim results still change a lot
 
 
@@ -45,7 +45,7 @@ def short_gain(value: tuple[float, float, float]) -> str:
 
 
 def pair(numbers: list) -> list[str]:
-    """The numbers of one metric, the highest one bold, a grey word for a run that is not finished."""
+    """The numbers of one metric, the highest one bold, a dash for a run that was not completed."""
     shown = [None if n is None else f"{n:.1f}" for n in numbers]
     best = max((float(s) for s in shown if s), default=None)
     return [OPEN if s is None else rf"\textbf{{{s}}}" if float(s) == best else s for s in shown]
@@ -100,7 +100,7 @@ def main_table(numbers: dict) -> None:
         for row, label in (("to single", r"vs.\ single pass"), ("to even", r"vs.\ even looks")):
             lines.append(" & ".join([label, *(rf"\multicolumn{{3}}{{c}}{{{c}}}" for c in cells[row])]) + r" \\")
     write("search", "l" + "c" * 15, lines, edge="")
-    numbers["Unfinished"] = r" Cells with \emph{run} are not finished." if any(OPEN in line for line in lines if isinstance(line, str)) else ""
+    numbers["Unfinished"] = r" A dash marks a run that we did not complete because of its computational cost." if any(f" {OPEN} " in line or f"{{{OPEN}}}" in line for line in lines if isinstance(line, str)) else ""
 
 
 def pooled(numbers: dict) -> None:
@@ -164,10 +164,10 @@ def gains_table(numbers: dict) -> None:
             interim |= not data["complete"]
             cells = [title, label, f"{len(data['single']):,}" + ("" if data["complete"] else r"$^\dagger$")]
             cells += [text(gain(data, data["search"], data["single"], metric)) for metric in ("Acc", "Acc@GQA", "Acc@GQA_IoU")]
-            cells += [text(gain(data, run, data["even"])) if data["even"] else r"\emph{run}" for run in (data["search"], by_step(data)["search"])]
+            cells += [text(gain(data, run, data["even"])) if data["even"] else OPEN for run in (data["search"], by_step(data)["search"])]
             lines.append(cells)
     write("search_gains", "llrrrrrr", lines)
-    numbers["GainNote"] = r" $^\dagger$ Run not finished, interim result." if interim else ""
+    numbers["GainNote"] = r" $^\dagger$ Run not finished, interim result." if interim else r" A dash marks a run that we did not complete." if any(OPEN in line for line in lines if isinstance(line, list)) else ""
 
 
 def ablation_table() -> None:
