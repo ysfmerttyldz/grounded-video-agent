@@ -10,7 +10,7 @@ Hacettepe University
 
 [![Report](https://img.shields.io/badge/Report-PDF-b31b1b)](report/report.pdf) [![Supplement](https://img.shields.io/badge/Supplement-PDF-1F4E9E)](report/supplement.pdf) [![Notebook](https://img.shields.io/badge/Notebook-Jupyter-F37626?logo=jupyter&logoColor=white)](notebooks/AID401_project.ipynb) [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](requirements.txt)
 
-[Report](report/report.pdf) · [Overview](#overview) · [Method](#method) · [Results](#results) · [Setup](#setup) · [Reproduce](#reproduce-the-results) · [Citation](#citation)
+[Project page](https://ysfmerttyldz.github.io/grounded-video-agent/) · [Report](report/report.pdf) · [Overview](#overview) · [Method](#method) · [Results](#results) · [Setup](#setup) · [Reproduce](#reproduce-the-results) · [Citation](#citation)
 
 <img src="report/figures/fig_zoom.png" width="88%" alt="From 30 minutes to five seconds: the agent scans the video, opens the best parts and finds the moment of the evidence">
 
@@ -129,6 +129,7 @@ The search agent takes the global view and its first looks from the record of an
 
 ```
 notebooks/   the notebook of the project
+docs/        the project page
 report/      report and supplement (LaTeX, PDF) with all figures and tables
 configs/     all settings and the lists of questions
 scripts/     downloads, runs, analyses, tables and figures

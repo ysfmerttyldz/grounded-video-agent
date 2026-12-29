@@ -76,3 +76,6 @@ report/*.fls
 report/*.fdb_latexmk
 report/*.synctex.gz
 report/main.pdf
+
+# the video of the project page
+!docs/video/demo.mp4

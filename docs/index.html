@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentic Temporal Search for Grounded Video Question Answering</title>
+<meta name="description" content="A training-free agent that searches a video for the answer to a question and for the moment that supports it.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14202e;--soft:#536171;--line:#d9e0e8;--tint:#eef4fc;--blue:#1f6fd6;--green:#1f8a4c;--orange:#c9530f;--gray:#c3cbd5}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "Instrument Sans",Arial,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(32px,5vw,64px) max(5vw,16px)}
+section>*,header>*,footer>*{max-width:1080px;margin-inline:auto}
+.tint{background:var(--tint)}
+h1{font-size:clamp(31px,5vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 auto 18px;text-align:center;text-wrap:balance;max-width:900px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.01em;margin-block:0 14px}
+p{margin-block:0 16px}.text{max-width:760px;margin-inline:auto}
+section>h2:has(+.text){max-width:760px}
+header{padding-bottom:12px;text-align:center}
+.who{font-size:19px;font-weight:600;margin-bottom:2px}.who span{display:inline-block;margin-inline:14px;white-space:nowrap}.soft{color:var(--soft)}
+a{color:var(--blue)}
+nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+nav a{background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:10px 20px;border-radius:99px}
+nav a:hover{background:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+img{max-width:100%;display:block;height:auto}figure{margin-block:0 16px}
+.film-box{padding-block:20px 0}video{display:block;width:100%;height:auto;max-width:960px;border:1px solid var(--line);border-radius:6px;background:#07090c}
+.ask{text-align:center;font-size:clamp(20px,2.6vw,26px);font-weight:600;line-height:1.3;margin-bottom:4px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-block:18px 8px}
+button{font:600 16px/1 "Instrument Sans",Arial,sans-serif;min-height:44px;padding:0 20px;border:1.5px solid var(--ink);border-radius:99px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+#say{text-align:center;max-width:680px;margin-inline:auto;min-height:4.8em}
+.film{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.film img,.look img{width:100%;aspect-ratio:400/226;object-fit:cover}
+.scan{position:relative;height:170px;margin-top:44px;border-bottom:2px solid var(--ink);display:flex;align-items:flex-end;gap:2px}
+.scan i{flex:1;background:var(--gray);min-height:3px}.scan i.on{background:var(--blue)}.scan i:hover{background:var(--ink)}
+.mark{position:absolute;bottom:0;width:0;border-left:2.5px dashed var(--orange)}
+.mark b{position:absolute;bottom:100%;white-space:nowrap;font-size:14px;line-height:1.25;color:var(--orange);transform:translateX(-85%);text-align:right}
+.mark.t{border-color:var(--green)}.mark.t b{color:var(--green);transform:none;left:8px;bottom:auto;top:0;text-align:left}
+.axis{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);padding-top:4px}
+#tip{font-size:14px;color:var(--soft);min-height:1.6em;text-align:center}
+.look{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}.look.two{grid-template-columns:repeat(2,minmax(0,260px));justify-content:center}
+.look div{font-size:14px;font-variant-numeric:tabular-nums}.look img{border:4px solid transparent;border-radius:4px}
+.look .best img{border-color:var(--blue)}.look .hit img{border-color:var(--green)}.look .best{color:var(--blue);font-weight:600}.look .hit{color:var(--green);font-weight:600}
+.row h3{font-size:17px;margin:22px 0 0}.row{transition:opacity .25s}.off{opacity:.12}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;margin-bottom:10px}.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:7px;background:var(--c)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,64px)}
+.pair h3{margin:0 0 4px;font-size:20px}
+.set{padding-block:13px;border-top:1px solid var(--line)}.set>div:first-child{display:flex;justify-content:space-between;gap:0 12px;flex-wrap:wrap;margin-bottom:5px}
+.set b{font-weight:600}.gain{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}.gain.sure{color:var(--blue);font-weight:600}
+.bar{display:grid;grid-template-columns:1fr 3em;align-items:center;gap:8px;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:11px;border-radius:0 4px 4px 0;background:var(--c);min-width:2px}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+summary{cursor:pointer;font-weight:600;padding-block:12px}
+pre{overflow-x:auto;background:#fff;border:1px solid var(--line);padding:16px;font-size:14px;line-height:1.5;border-radius:6px}
+footer{font-size:15px;color:var(--soft)}
+@media(max-width:720px){.pair{grid-template-columns:1fr}.film{grid-template-columns:repeat(4,1fr)}.look{grid-template-columns:1fr 1fr}.scan{gap:1px;height:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Agentic Temporal Search for Grounded Video Question Answering</h1>
+<p class="who"><span>Yusuf Mert Yıldız</span><span>Yavuz Bahadır Taşkıran</span></p>
+<p class="soft">Hacettepe University</p>
+<nav aria-label="Project links">
+<a href="https://github.com/ysfmerttyldz/grounded-video-agent/blob/main/report/report.pdf">Report</a>
+<a href="https://github.com/ysfmerttyldz/grounded-video-agent">Code</a>
+<a href="https://github.com/ysfmerttyldz/grounded-video-agent/blob/main/notebooks/AID401_project.ipynb">Notebook</a>
+<a href="https://github.com/ysfmerttyldz/grounded-video-agent/blob/main/report/supplement.pdf">Supplement</a>
+</nav>
+</header>
+
+<section class="film-box" aria-label="Project video">
+<video controls preload="metadata" playsinline poster="video/poster.jpg" width="1920" height="1080"><source src="video/demo.mp4" type="video/mp4">Your browser cannot play this video. <a href="video/demo.mp4">Download it</a>.</video>
+</section>
+
+<section aria-labelledby="ex">
+<h2 id="ex" class="ask">“What is in the bedside table's drawer?”</h2>
+<p class="soft" style="text-align:center">A real search in a video of 30 minutes with Qwen2.5-VL-7B. Choose a step to follow it.</p>
+<div class="steps" role="group" aria-label="Steps of the search" id="steps"></div>
+<p id="say" aria-live="polite"></p>
+<div class="film" id="film"></div>
+<div><div class="scan" id="scan"></div><div class="axis"><span>0</span><span>10 min</span><span>20 min</span><span>30 min</span></div><div id="tip">Each bar is one part of 38 seconds. Its height shows how strongly the part supports the answer.</div></div>
+<div class="row" data-from="2"><h3>The best part, cut into four pieces</h3><div class="look" id="pieces"></div></div>
+<div class="row" data-from="3"><h3 style="text-align:center">The best piece, checked with more frames</h3><div class="look two" id="halves"></div></div>
+</section>
+
+<section class="tint">
+<h2>A correct answer is not enough</h2>
+<div class="text">
+<p>Vision-language models often answer a question about a video correctly without having observed the moment that supports the answer. Grounded video question answering therefore asks for both, the answer and the video segment that contains its evidence.</p>
+<p>We present a training-free agent that searches for the two at the same time. With a small model, it gives a correct answer with correct evidence far more often than a single pass on every dataset that we tested. With a larger model, the difference to the single pass depends on the dataset and is never certain.</p>
+</div>
+</section>
+
+<section>
+<h2>How the agent searches</h2>
+<figure class="wide"><img src="img/fig_overview.png" width="1650" height="585" style="min-width:680px" alt="Overview of the agent: global view, scan, search, check and output, with 320 images in total for a video of 30 minutes"></figure>
+<div class="text">
+<p>The agent first sees 32 frames of the whole video and forms a first belief over the answer options. It then scans up to 48 parts with three frames each. In the search, it always opens the best place in its list, so it can go deeper or return to a place that it has seen before. Finally, it checks the six best places again with eight frames each and returns the answer with five seconds of evidence. In videos shorter than six minutes, the parts are already short, so the agent goes from the scan directly to the check.</p>
+</div>
+</section>
+
+<section class="tint">
+<h2>Better evidence for the small model</h2>
+<p>Share of questions with a correct answer and correct evidence (Acc@GQA, in %). The numbers on the right give the gain of the agent over the single pass with its 95% interval. Blue gains are certain, which means that their interval lies above zero.</p>
+<div class="key"><span style="--c:var(--orange)">Single pass, 32 frames</span><span style="--c:#8a97a6">Evenly spread looks, as many images as the agent</span><span style="--c:var(--blue)">Our agent</span></div>
+<div class="pair" id="bars"></div>
+<details><summary>All numbers, with the accuracy of the answers</summary><div class="wide"><table id="all"></table></div></details>
+</section>
+
+<section>
+<h2>Where the gain comes from</h2>
+<div class="pair">
+<div><p>The evenly spread looks use nearly as many images as the agent, but they do not choose where to look. They already bring most of the gain of the small model. Looking at a video in many short clips is therefore the main reason for the improvement.</p>
+<p>On videos of 15 and 30 minutes, the agent is ahead of the evenly spread looks with both models, but no single difference is certain. On videos of five minutes, the agent is certainly ahead with the larger model, while the small model does better with evenly spread looks.</p></div>
+<div><h3>What each step adds</h3><p class="soft" style="font-size:15px">Acc@GQA in %, videos of 30 minutes, Qwen2.5-VL-7B</p><div id="stages"></div></div>
+</div>
+</section>
+
+<section class="tint">
+<h2>What remains open</h2>
+<div class="text">
+<p>The better evidence has a price, since the agent needs about ten times as many images as a single pass on long videos. In many of the remaining errors, the agent has already looked at the right moment but does not recognize it. The value of choosing where to look, separated from looking more often, is not proven yet.</p>
+</div>
+</section>
+
+<section>
+<h2>Citation</h2>
+<div class="text"><p>This is a course project and not a published paper. If it is useful for you, you can cite the repository.</p>
+<pre>@misc{yildiz2026agentic,
+  title  = {Agentic Temporal Search for Grounded Video Question Answering},
+  author = {Y{\i}ld{\i}z, Yusuf Mert and Ta{\c{s}}k{\i}ran, Yavuz Bahad{\i}r},
+  year   = {2026},
+  note   = {AID 401 course project, Hacettepe University},
+  url    = {https://github.com/ysfmerttyldz/grounded-video-agent}
+}</pre></div>
+</section>
+<footer class="tint"><p>Course project for AID 401, Fundamentals of Computer Vision, Hacettepe University. The example video belongs to <a href="https://arxiv.org/abs/2406.08035">LVBench</a>. We thank the authors of Qwen2.5-VL, Qwen4, NExT-GQA, DeVE-QA and LVBench. We used Claude Code and OpenAI Codex in this project.</p></footer>
+
+<script>
+{
+const D={"models": [{"name": "Qwen2.5-VL-7B", "short": "7B", "sets": [{"name": "NExT-GQA", "n": "1,500", "g": [31.7, null, 41.5], "a": [79.9, null, 81.1], "gain": [9.7, 7.2, 12.3], "even": null}, {"name": "DeVE-QA", "n": "300", "g": [20.7, 32.0, 33.3], "a": [83.7, 85.0, 85.0], "gain": [12.7, 6.3, 19.0], "even": [1.3, -3.3, 5.7]}, {"name": "LVBench, 5 min", "n": "201", "g": [10.9, 30.3, 26.9], "a": [46.8, 53.7, 53.2], "gain": [15.9, 9.9, 21.5], "even": [-3.5, -7.4, 0.4]}, {"name": "LVBench, 15 min", "n": "201", "g": [2.5, 13.9, 15.4], "a": [34.8, 42.8, 41.3], "gain": [12.9, 7.3, 18.4], "even": [1.5, -4.1, 7.0]}, {"name": "LVBench, 30 min", "n": "201", "g": [1.5, 8.5, 13.4], "a": [30.3, 39.3, 38.3], "gain": [11.9, 7.5, 16.1], "even": [5.0, 0.0, 10.3]}]}, {"name": "Qwen4-35B", "short": "35B", "sets": [{"name": "NExT-GQA", "n": "200", "g": [45.5, 44.0, 46.5], "a": [81.5, 84.5, 84.5], "gain": [1.0, -6.0, 8.3], "even": [2.5, -2.6, 7.8]}, {"name": "DeVE-QA", "n": "300", "g": [28.3, 25.0, 25.0], "a": [81.0, 81.3, 81.7], "gain": [-3.3, -9.0, 2.3], "even": [0.0, -4.7, 4.7]}, {"name": "LVBench, 5 min", "n": "201", "g": [30.3, 25.4, 28.9], "a": [62.7, 64.7, 65.7], "gain": [-1.5, -8.0, 4.7], "even": [3.5, 0.9, 6.2]}, {"name": "LVBench, 15 min", "n": "201", "g": [15.9, 15.4, 18.9], "a": [56.2, 54.7, 53.7], "gain": [3.0, -4.1, 9.3], "even": [3.5, -1.6, 8.7]}, {"name": "LVBench, 30 min", "n": "201", "g": [7.5, 9.0, 11.9], "a": [44.3, 43.3, 42.3], "gain": [4.5, -1.7, 10.8], "even": [3.0, -1.1, 7.2]}]}], "example": {"film": ["drawer_00075.0.jpg", "drawer_00225.0.jpg", "drawer_00375.0.jpg", "drawer_00675.0.jpg", "drawer_00975.0.jpg", "drawer_01275.0.jpg", "drawer_01425.0.jpg", "drawer_01725.0.jpg"], "scan": [[18.75, 0.0002, false], [56.25, 0.0005, false], [93.75, 0.0013, false], [131.25, 0.0141, false], [168.75, 0.0331, false], [206.25, 0.0851, false], [243.75, 0.0097, false], [281.25, 0.0097, false], [318.75, 0.0421, false], [356.25, 0.0203, false], [393.75, 0.0373, false], [431.25, 0.0953, true], [468.75, 0.0675, false], [506.25, 0.0421, false], [543.75, 0.0601, false], [581.25, 0.0067, false], [618.75, 0.001, false], [656.25, 0.026, false], [693.75, 0.2018, true], [731.25, 0.0331, true], [768.75, 0.0373, false], [806.25, 0.026, false], [843.75, 0.5, true], [881.25, 0.018, false], [918.75, 0.0203, false], [956.25, 0.0003, false], [993.75, 0.0086, false], [1031.25, 0.023, false], [1068.75, 0.0041, false], [1106.25, 0.133, false], [1143.75, 0.0601, false], [1181.25, 0.0052, false], [1218.75, 0.0086, false], [1256.25, 0.133, true], [1293.75, 0.001, false], [1331.25, 0.0052, false], [1368.75, 0.0005, false], [1406.25, 0.0013, false], [1443.75, 0.0009, false], [1481.25, 0.0046, false], [1518.75, 0.0025, false], [1556.25, 0.0017, false], [1593.75, 0.0331, false], [1631.25, 0.0293, false], [1668.75, 0.0017, false], [1706.25, 0.0019, false], [1743.75, 0.0007, false], [1781.25, 0.0006, false]], "single": 618.75, "truth": 858.0, "truthText": "14:13 to 14:23", "answer": "14:12 to 14:17", "pieces": [{"t": 829.6875, "s": 0.005911068990826607, "img": "drawer_00829.7.jpg", "best": false}, {"t": 839.0625, "s": 0.5926666259765625, "img": "drawer_00839.1.jpg", "best": false}, {"t": 848.4375, "s": 0.09534946084022522, "img": "drawer_00848.4.jpg", "best": false}, {"t": 857.8125, "s": 0.8933094143867493, "img": "drawer_00857.8.jpg", "best": true}], "halves": [{"t": 855.46875, "s": 0.8800745394708092, "img": "drawer_00855.5.jpg", "best": true}, {"t": 860.15625, "s": 0.7822664863617542, "img": "drawer_00860.2.jpg", "best": false}]}, "stages": [["Single pass", 1.5, "var(--orange)"], ["Scan of all parts", 6.0, "#9cc3f3"], ["Scan and search", 11.9, "#5b9ce8"], ["Scan, search and check (our agent)", 13.4, "var(--blue)"]]};
+const $=q=>document.querySelector(q),clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const f=(v)=>v==null?'running':v.toFixed(1),sg=v=>(v<0?'−':'+')+Math.abs(v).toFixed(1);
+const E=D.example;
+$('#film').innerHTML=E.film.map(t=>`<img src="img/${t}" alt="" width="400" height="226">`).join('');
+const top=Math.max(...E.scan.map(p=>p[1]));
+$('#scan').innerHTML=E.scan.map((p,i)=>`<i class="row ${p[2]?'on':''}" data-from="1" data-i="${i}" style="height:${p[1]/top*82}%"></i>`).join('')
+ +`<span class="mark" id="single" style="left:${E.single/18}%;height:70%"><b>Single pass<br>${clock(E.single)}, wrong moment</b></span>`
+ +`<span class="mark t" style="left:${E.truth/18}%;height:100%"><b>True evidence<br>${E.truthText}</b></span>`;
+$('#scan').addEventListener('pointerover',e=>{const i=e.target.dataset.i;if(i!=null){const p=E.scan[i];$('#tip').textContent=`Around ${clock(p[0])}, score ${p[1].toFixed(2)}${p[2]?', opened in the search':''}`}});
+const look=(a,c)=>a.map(p=>`<div class="${p.best?c:''}"><img src="img/${p.img}" alt="Frame at ${clock(p.t)}" width="400" height="226">${clock(p.t)}, score ${p.s.toFixed(2)}</div>`).join('');
+$('#pieces').innerHTML=look(E.pieces,'best');$('#halves').innerHTML=look(E.halves,'hit');
+const steps=[['Single pass',`The model sees 32 frames of the whole video at once. Its answer, disposable slippers, is correct, but it points to ${clock(E.single)}, about four minutes too early.`],
+['Scan','The agent takes a short look at each of the 48 parts of the video. Blue parts are opened later in the search.'],
+['Search','The strongest part is cut into four pieces of nine seconds. The last piece shows the open drawer. If the pieces had disappointed, the agent would have returned to another part.'],
+['Check',`The best places are checked again with eight frames each. The agent answers disposable slippers and returns ${E.answer} as evidence.`]];
+$('#steps').innerHTML=steps.map((s,i)=>`<button type="button" id="step${i}">${s[0]}</button>`).join('');
+const go=n=>{$('#say').textContent=steps[n][1];document.querySelectorAll('#steps button').forEach((b,i)=>b.setAttribute('aria-pressed',i==n));
+ document.querySelectorAll('[data-from]').forEach(r=>r.classList.toggle('off',+r.dataset.from>n));};
+steps.forEach((s,i)=>$('#step'+i).onclick=()=>go(i));go(3);
+const bar=(v,c,m)=>v==null?`<div class="bar"><span class="soft">still running</span><span></span></div>`:`<div class="bar"><i style="--c:${c};width:${v/m*100}%"></i><span>${f(v)}</span></div>`;
+$('#bars').innerHTML=D.models.map(m=>`<div><h3>${m.name}</h3>${m.sets.map(s=>`<div class="set"><div><b>${s.name} <span class="soft" style="font-weight:400">${s.n} questions</span></b>${s.gain?`<span class="gain ${s.gain[1]>0?'sure':''}">${sg(s.gain[0])} [${sg(s.gain[1])}, ${sg(s.gain[2])}]</span>`:''}</div>${s.gain?bar(s.g[0],'var(--orange)',50)+bar(s.g[1],'#8a97a6',50)+bar(s.g[2],'var(--blue)',50):bar(null)}</div>`).join('')}</div>`).join('');
+$('#all').innerHTML='<thead><tr><th>Model and dataset</th><th colspan="3">Accuracy</th><th colspan="3">Acc@GQA</th><th>Agent − even looks</th></tr><tr><th></th>'+'<th>Single</th><th>Even</th><th>Agent</th>'.repeat(2)+'<th>95% interval</th></tr></thead><tbody>'+D.models.map(m=>m.sets.map(s=>`<tr><td>${m.short}, ${s.name}</td>${[...s.a,...s.g].map(v=>`<td>${f(v)}</td>`).join('')}<td>${s.even?`${sg(s.even[0])} [${sg(s.even[1])}, ${sg(s.even[2])}]`:'running'}</td></tr>`).join('')).join('')+'</tbody>';
+$('#stages').innerHTML=D.stages.map(s=>`<div style="margin-bottom:10px">${s[0]}${bar(s[1],s[2],D.stages.at(-1)[1])}</div>`).join('');
+}
+</script>
+</body>
+</html>
