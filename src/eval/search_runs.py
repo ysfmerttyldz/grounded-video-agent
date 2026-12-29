@@ -85,7 +85,8 @@ def load(model: str, dataset: str) -> dict | None:
         minutes = {"lvbench": "_5min", "lvbench15": "_15min", "lvbench30": ""}[dataset]
         files = [f for f in glob.glob(f"{RAW}/long_search_{model}{minutes}*.jsonl") if minutes or "min" not in Path(f).name]
         stored = rows(sorted(files))
-        # questions that were answered on two machines count once: the complete Colab run first
+        # 30 minutes: only the two complete Colab runs count (109 + 92 questions). long_search_7b.jsonl is an unfinished local run of
+        # 39 of the same questions. Own new runs belong to scripts/reproduce.py, which does not mix them with these files.
         if model == "7b" and dataset == "lvbench30":
             stored = {**rows([f for f in files if "_l4_" in f]), **rows([RAW / "long_search_7b_colab.jsonl"])}
         found = {q: {"new": r["long96"], "even": r.get("even96")} for q, r in stored.items()}

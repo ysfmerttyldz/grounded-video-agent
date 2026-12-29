@@ -8,7 +8,11 @@
   add --worker 0/6 to answer every sixth question only, next to five other workers (scripts/colab_long_search.sh)
 
 Every question gets: single pass, adaptive agent (21 looks), long search (96), even looks (96), adaptive agent (42).
-The parts are downloaded and cut by scripts/download_lvbench.py, and each one is deleted once it is answered. Safe to resume.
+The parts are downloaded and cut by scripts/download_lvbench.py, and each one is deleted once it is answered (--keep: they stay, which
+needs much more disk space). Safe to resume.
+
+This script made our stored results, and the tables of the report read only those files. To repeat the experiment, use
+scripts/reproduce.py, which keeps new answers apart from the stored ones and compares both.
 """
 
 import argparse
@@ -64,6 +68,7 @@ def main() -> None:
     p.add_argument("--half", choices=["dev", "test", "both"], required=True)
     p.add_argument("--length", choices=["5", "15", "30"], default="30", help="minutes of a part")
     p.add_argument("--try", action="store_true", dest="only_look")
+    p.add_argument("--keep", action="store_true", help="do not delete the answered parts")
     p.add_argument("--worker", default="0/1", help="number of this worker / number of workers")
     a = p.parse_args()
     worker, workers = map(int, a.worker.split("/"))
@@ -110,7 +115,8 @@ def main() -> None:
                     f.write(json.dumps(result) + "\n")
                 done.add(s.qid)
                 quiet = time.time()
-                s.video_path.unlink(missing_ok=True)
+                if not a.keep:
+                    s.video_path.unlink(missing_ok=True)
                 print(time.strftime("%H:%M"), len(done), s.qid, f"{time.perf_counter() - start:.0f} s", flush=True)
             if over and not ready:
                 break

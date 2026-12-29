@@ -1,4 +1,4 @@
-"""Trial: a search agent for long videos (not part of the main method). First the whole video from far, then a systematic search.
+"""The search agent, our main method. First the whole video from far, then a systematic search.
 
   scan     every one of the 48 parts of the video gets a look (3 frames), so no part of the video is left out
   memory   all places that were seen stay in a list with their scores, nothing is thrown away

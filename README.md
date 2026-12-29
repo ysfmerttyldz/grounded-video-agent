@@ -112,17 +112,20 @@ The easiest start is the [notebook](notebooks/AID401_project.ipynb). It explains
 ```bash
 pytest                                                          # fast tests, no GPU
 
-# Single pass and first looks of the 7B, then the search agent on top of them
-python scripts/run.py --method baseline --dataset nextgqa --split test --n 1500
-python scripts/run.py --method adaptive --dataset nextgqa --split test --n 1500
-python scripts/run_new_agent.py --model 7b --dataset nextgqa
-python scripts/run_long_search.py --half both --length 30       # LVBench: single pass, agent and even looks
+# Run single pass, even looks and agent again with the 7B, then compare with our stored results
+python scripts/reproduce.py --dataset nextgqa --n 100           # the first 100 questions, without --n all 1,500
+python scripts/reproduce.py --dataset deveqa
+python scripts/reproduce.py --dataset lvbench30                 # after scripts/download_lvbench.py --long
 
 python scripts/make_search_tables.py                            # tables and numbers of the report
 python scripts/make_search_figures.py                           # figures of the report
 ```
 
-The search agent takes the global view and its first looks from the record of an earlier agent (`--method adaptive`), so nothing is computed twice. The agent in the notebook does everything on its own, and a test checks that both give the same result.
+New answers go to `results/runs/reproduced` and are never mixed with our stored results. The two `make_search` scripts read only the stored results. The other `run_` scripts are the ones that made them, partly on several machines, and they continue our files instead of starting again.
+
+The exact package versions of our environment are in [`requirements-lock.txt`](requirements-lock.txt).
+
+Inside the scripts, the search agent takes the global view and its first looks from the record of an earlier agent, so nothing is computed twice. The agent in the notebook does everything on its own, and a test checks that both give the same result.
 
 <details>
 <summary><b>Repository layout</b></summary>

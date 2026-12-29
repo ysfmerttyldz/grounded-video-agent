@@ -1,9 +1,14 @@
 """The search sees the whole video first, keeps all places in memory and comes back after a wrong favourite."""
 
+import json
+from pathlib import Path
+
+import pytest
 from test_zoom_loop import SAMPLE, FakeVideo, FakeVLM
 
 from src.agent.adaptive import run_adaptive
 from src.config import load_config
+from src.data.samples import Sample
 from src.long_search import CHECKED, SEARCH, even_looks, long_search
 from src.zoom_loop import agent_with
 
@@ -57,3 +62,41 @@ def test_short_videos_are_scanned_and_checked():
         assert [p["step"] for p in result["trace"]] == ["scan"] * parts   # no part is long enough to be cut
         assert len(result["checked"]) == CHECKED and sum(len(x) == 8 for x in looks) == CHECKED
         assert len(looks) == max(0, parts - 21) + CHECKED                 # the looks of the agent are not repeated
+
+
+@pytest.mark.parametrize("dataset, duration", [("deveqa", 150.0), ("lvbench30", 1800.0)])
+def test_reproduce_gives_the_answers_of_the_methods(monkeypatch, tmp_path, dataset, duration):
+    """scripts/reproduce.py on one question returns what the methods return, with evidence of five seconds."""
+    from scripts import reproduce
+
+    calls = []
+    record = {"qid": "1", "prediction": 1, "pred_segment": [0.0, 60.0]}
+
+    def run_method(method, samples, vlm, retriever, cfg, out_root):
+        folder = out_root / reproduce.run_id(method, cfg)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "preds.jsonl").write_text(json.dumps(record), encoding="utf-8")
+        (folder / "traces.jsonl").write_text(json.dumps({"qid": "1", "trace": []}), encoding="utf-8")
+
+    class Clip:
+        def __init__(self, *_):
+            self.duration = duration
+
+        __enter__ = lambda self: self  # noqa: E731
+        __exit__ = lambda *_: None  # noqa: E731
+
+    def fake(name, result):
+        return lambda *_: calls.append(name) or result
+
+    monkeypatch.setattr(reproduce, "run_method", run_method)
+    monkeypatch.setattr(reproduce, "Video", Clip)
+    monkeypatch.setattr(reproduce, "long_search", fake("agent", {"prediction": 2, "pred_segment": [10.0, 15.0]}))
+    monkeypatch.setattr(reproduce, "even_looks", fake("borders", None))
+    monkeypatch.setattr(reproduce, "even_short", fake("short", {"prediction": 3, "pred_segment": [20.0, 25.0]}))
+    cfg = load_config()
+    cfg["data"]["dataset"] = dataset
+    line = reproduce.answer(Sample("1", "v", Path("v.mp4"), "what is it", ["a", "b", "c", "d"], 2, "x", [[10.0, 15.0]]), None, cfg, tmp_path)
+    assert calls == ["agent", "borders" if duration > 360 else "short"]
+    assert line["agent"]["prediction"] == 2 and line["agent"]["pred_segment"] == [10.0, 15.0]
+    assert line["single"]["pred_segment"] == [27.5, 32.5]
+    assert line["even"]["prediction"] == (1 if duration > 360 else 3)  # no search: the overview answers
