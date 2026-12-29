@@ -42,6 +42,15 @@ def measured_cost(model: str, dataset: str) -> dict:
     return cost
 
 
+def even_with_check(model: str, dataset: str, data: dict) -> dict | None:
+    """question -> answer of the even looks that got the same check as the agent. None until all questions are answered."""
+    found = {r["qid"]: r["even"] for r in map(json.loads, (line for f in sorted(RAW.glob(f"even_check_{model}_w*.jsonl")) for line in open(f, encoding="utf-8")))
+             if r["dataset"] == dataset}
+    if not found or any(q not in found for q in data["search"]):
+        return None
+    return {q: found[q] or record for q, record in data["search"].items()}  # without a search, both give the same answer
+
+
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     index = {}
@@ -51,7 +60,8 @@ def main() -> None:
             if data is None:
                 continue
             steps, cost = by_step(data), measured_cost(model, dataset)
-            runs = {"single": data["single"], "even": data["even"], "scan": steps["scan"], "search": steps["search"], "agent": data["search"]}
+            runs = {"single": data["single"], "even": data["even"], "scan": steps["scan"], "search": steps["search"], "agent": data["search"],
+                    "even_check": even_with_check(model, dataset, data)}
             lines = []
             for q in sorted(data["single"]):
                 line = {"qid": q, "video": data["videos"][q], "length": round(data["lengths"][q], 2),
@@ -59,6 +69,9 @@ def main() -> None:
                 for name, run in runs.items():
                     if run:
                         line[name] = {k: run[q][k] for k in ("prediction", "pred_segment")}
+                line["own_segment"] = data["own"][q]["pred_segment"]  # the single pass as the model wrote it
+                if q in data["records"]:  # did the agent look at a short place inside the true evidence?
+                    line["seen"] = any(s <= p["time"] <= e for s, e in line["segments"] for p in data["records"][q]["trace"] if p["length"] < 10)
                 if q in cost:
                     line["cost"] = cost[q]
                 lines.append(json.dumps(line) + "\n")

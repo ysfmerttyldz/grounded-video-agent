@@ -11,7 +11,8 @@ import pytest
 from src.agent.adaptive import run_adaptive
 from src.config import load_config
 from src.data.samples import Sample
-from src.long_search import long_search
+from src.even_short import even_short
+from src.long_search import even_looks, long_search
 
 NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "AID401_project.ipynb"
 
@@ -53,7 +54,7 @@ def notebook():
     """The functions of the notebook, without running its other cells."""
     cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
     wanted = ("def five_seconds", "def frames_with_times", "def look_at_video", "def compute_evidence", "def compute_belief",
-              "def choose_next_place", "def search_agent")
+              "def choose_next_place", "def search_agent", "def even_looks")
     from src.data.samples import LETTERS
     from src.parsing import choose_strategy, parse_answer, parse_json, parse_segment
     from src.video.frames import uniform_times
@@ -84,3 +85,20 @@ def test_same_places_and_same_result(notebook, duration, question):
     for look in ours.looks:
         assert any(len(look) == len(other) and np.allclose(look, other, atol=0.05) for other in known)
     assert len({p for p in ours.looks}) == len(ours.looks)  # no place is paid for twice
+
+
+@pytest.mark.parametrize("duration", [3.0, 30.0, 200.0, 300.0, 900.0, 1800.0])
+@pytest.mark.parametrize("question", ["what is in the drawer", "what did he do after sitting down", "why did the girl lean back at the start"])
+def test_even_looks_are_the_stored_ones(notebook, duration, question):
+    sample = Sample("1", "v", Path("v.mp4"), question, ["a", "b", "c", "d"], 0, "x", [[1.0, 5.0]])
+    cfg, video = load_config(), FakeVideo(duration)
+    trace = run_adaptive(sample, video, FakeModel(), cfg).trace
+    if duration > 360:  # long enough for a search
+        expected = even_looks(sample, video, FakeModel(), cfg, trace)
+    else:
+        expected = even_short(sample, video, FakeModel(), cfg, trace, None)
+    result = notebook["even_looks"](sample, video, FakeModel())
+    assert result["prediction"] == expected["prediction"]
+    assert np.allclose(result["pred_segment"], expected["pred_segment"], atol=0.05)
+    assert np.allclose(result["belief"], expected["belief"], atol=1e-3)
+    assert np.allclose([p["time"] for p in result["places"]], [p["time"] for p in expected["trace"]], atol=0.05)
