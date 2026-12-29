@@ -163,4 +163,4 @@ This is a course project and not a published paper. If it is useful for you, you
 
 ## Acknowledgements
 
-We thank the authors of [Qwen2.5-VL](https://arxiv.org/abs/2502.13923), [Qwen4](https://huggingface.co/Qwen/Qwen4-35B-A3B), [NExT-GQA](https://arxiv.org/abs/2309.01327), [DeVE-QA](https://arxiv.org/abs/2409.04388) and [LVBench](https://arxiv.org/abs/2406.08035) for their models and data. Our clip questions follow [FV-Action](https://arxiv.org/abs/2608.08315) and [REZE](https://arxiv.org/abs/2608.04480). We used Claude Code and OpenAI Codex in this project.
+We thank the authors of [Qwen2.5-VL](https://arxiv.org/abs/2502.13923), [Qwen4](https://huggingface.co/Qwen/Qwen4-35B-A3B), [NExT-GQA](https://arxiv.org/abs/2309.01327), [DeVE-QA](https://arxiv.org/abs/2409.04388) and [LVBench](https://arxiv.org/abs/2406.08035) for their models and data. Our clip questions follow [FV-Action](https://arxiv.org/abs/2608.08315) and [REZE](https://arxiv.org/abs/2608.04480). We used Claude Code in this project.
