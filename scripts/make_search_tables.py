@@ -170,6 +170,19 @@ def gains_table(numbers: dict) -> None:
     numbers["GainNote"] = r" $^\dagger$ Run not finished, interim result." if interim else r" A dash marks a run that we did not complete." if any(OPEN in line for line in lines if isinstance(line, list)) else ""
 
 
+def same_check_table() -> None:
+    """The agent against 32 even looks with the same check, for the supplement."""
+    lines = [["Model", "Dataset", "Even looks with check", "Agent", "A@G", "Acc", "A@U"], r"\midrule"]
+    for model, title in MODELS.items():
+        for name in ("lvbench15", "lvbench30"):
+            data = load(model, name)
+            checked = even_with_check(model, name, data)
+            if checked:
+                lines.append([title, DATASETS[name], f"{share(checked):.1f}", f"{share(data['search']):.1f}",
+                              *(text(gain(data, data["search"], checked, m)) for m in ("Acc@GQA", "Acc", "Acc@GQA_IoU"))])
+    write("search_same_check", "llrrrrr", lines)
+
+
 def ablation_table() -> None:
     """The agent stopped after each step, next to the single pass and to evenly spread looks, with the images each of them needs."""
     groups = [(m, n, d) for m in MODELS for n in ("lvbench15", "lvbench30") if (d := load(m, n)) and len(d["single"]) >= ENOUGH * d["size"]]
@@ -239,6 +252,7 @@ def main() -> None:
     controls(numbers)
     gains_table(numbers)
     ablation_table()
+    same_check_table()
     cost_table(numbers)
     # A number of a run that does not exist yet is shown as "[running]" in the text
     names = {k[: -len(end)] for end in ("SevenThirty", "LargeThirty") for k in numbers if k.endswith(end)}

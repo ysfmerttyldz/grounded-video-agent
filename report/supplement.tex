@@ -129,14 +129,21 @@ Table~\ref{tab:gains} lists the differences for every measure. The last column s
 \resizebox{\linewidth}{!}{\input{tables/tab_search_gains.tex}}
 \end{table}
 
+\section{Evenly spread looks with the same check}
+Table~\ref{tab:samecheck} lists the single runs of the comparison in Section~6 of the report. After the global view and the scan, the evenly spread looks use 32 of the 47 borders, as many looks as the search. They then get the same check of the six best places as the agent, so both methods use 320 images and differ only in where they look. The rule of this comparison and its main result, the difference over all four runs together, were fixed before the run. This difference is \ChoiceSameCheck{} points in A@G. The differences of the single runs and of the other measures were not chosen in advance and should be read with care.
+\begin{table}[H]
+\caption{The agent against evenly spread looks with the same check. The first two numbers are A@G in \%, and the last three columns give the agent minus the evenly spread looks in points with 95\,\% bootstrap intervals over videos.}
+\label{tab:samecheck}
+\vspace{4pt}\centering
+\resizebox{\linewidth}{!}{\input{tables/tab_search_same_check.tex}}
+\end{table}
+
 \section{Reproducibility}
-The smaller model is \texttt{unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit} (revision \texttt{02c0940}), whose language model is quantized to 4 bits with bitsandbytes and whose vision encoder is not quantized. The larger model is \texttt{qwen/qwen4-35b-a3b} on OpenRouter without its reasoning mode. Frames have at most 448 pixels on the longer side. All free text is generated with greedy decoding. The seed for drawing questions and for the bootstrap is 42, and every interval uses 10,000 draws of videos. The final predictions of all methods are stored in \texttt{results/raw/final}, and \texttt{requirements-lock.txt} lists the versions of the packages. The search agent takes the global view and the first looks from the record of an earlier agent, so nothing is computed twice.
+The smaller model is \texttt{unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit} (revision \texttt{02c0940}), whose language model is quantized to 4 bits with bitsandbytes and whose vision encoder is not quantized. The larger model is \texttt{qwen/qwen4-35b-a3b} on OpenRouter without its reasoning mode. Frames have at most 448 pixels on the longer side. All free text is generated with greedy decoding. The seed for drawing questions and for the bootstrap is 42, and every interval uses 10,000 draws of videos. The final predictions of all methods are stored in \texttt{results/raw/final}, and \texttt{requirements-lock.txt} lists the versions of the packages. The first commands run the single pass, the evenly spread looks and the agent again with the smaller model and compare them with our stored results. The other two write the tables and figures of the report from the stored results.
 \begin{verbatim}
-python scripts/run.py --method baseline --dataset nextgqa --split test --n 1500
-python scripts/run.py --method adaptive --dataset nextgqa --split test --n 1500
-python scripts/run_new_agent.py --model 7b --dataset nextgqa
-python scripts/run_even_short.py --model 7b --dataset nextgqa
-python scripts/run_long_search.py --half both --length 30
+python scripts/reproduce.py --dataset nextgqa
+python scripts/reproduce.py --dataset deveqa
+python scripts/reproduce.py --dataset lvbench30
 python scripts/make_search_tables.py
 python scripts/make_search_figures.py
 \end{verbatim}
