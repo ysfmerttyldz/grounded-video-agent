@@ -51,6 +51,23 @@ def pair(numbers: list) -> list[str]:
     return [OPEN if s is None else rf"\textbf{{{s}}}" if float(s) == best else s for s in shown]
 
 
+def error_kinds(data: dict) -> dict:
+    """How many questions of the agent end in each kind of result. The evidence is seen if the middle of a look below ten seconds lies inside it."""
+    kinds = dict.fromkeys(("Success", "NoSearch", "Unseen", "SeenWrong", "SeenElsewhere"), 0)
+    good = analysis.values(data["search"])
+    for q, r in data["search"].items():
+        looks = data["records"][q]["trace"] if q in data["records"] else []
+        if good[q]:
+            kinds["Success"] += 1
+        elif not looks:
+            kinds["NoSearch"] += 1
+        elif not any(s <= p["time"] <= e for s, e in r["segments"] for p in looks if p["length"] < 10):
+            kinds["Unseen"] += 1
+        else:
+            kinds["SeenElsewhere" if r["prediction"] == r["answer"] else "SeenWrong"] += 1
+    return kinds
+
+
 def main_table(numbers: dict) -> None:
     """Methods in rows and datasets in columns, as in most papers. The differences of the agent to both baselines stand below each model."""
     short = {name: label.replace("LVBench, ", "") for name, label in DATASETS.items()}
@@ -94,6 +111,9 @@ def main_table(numbers: dict) -> None:
                 found = [analysis.values({q: search[q]})[q] for q, near in zip(data["records"], inside) if near]
                 numbers |= {f"Even{key}": f"{share(even):.1f}", f"Choice{key}": text(gain(data, search, even)), f"EvenGain{key}": text(gain(data, even, single)),
                             f"Inside{key}": f"{100 * np.mean(inside):.0f}", f"Found{key}": f"{np.mean(found):.0f}"}
+                kinds = error_kinds(data)
+                kinds["SeenFail"] = kinds["SeenWrong"] + kinds["SeenElsewhere"]
+                numbers |= {f"{kind}{key}": str(n) for kind, n in kinds.items()}
         lines += [rf"\rowcolor{{band}}\multicolumn{{16}}{{c}}{{\textit{{{title}}}}} \\"]
         for row in ("Single pass", "Even looks", "Agent (ours)"):
             lines.append((r"\rowcolor{ours}" if row.startswith("Agent") else "") + " & ".join([row, *cells[row]]) + r" \\")
