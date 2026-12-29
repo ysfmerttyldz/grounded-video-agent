@@ -1,0 +1,10 @@
+{
+  "about": "Dollars that OpenRouter reported for the runs of Qwen4-35B (qwen/qwen4-35b-a3b, provider coreweave/bf16), copied from the output of the runs on 28 and 29 December 2026.",
+  "input_per_mtok": 0.06,
+  "output_per_mtok": 0.36,
+  "total_of_the_project": 17.6,
+  "nextgqa": {"first": {"dollars": 0.4955, "questions": 200}, "search": {"dollars": 0.506, "questions": 200}},
+  "deveqa": {"first": {"dollars": 0.6397, "questions": 300}, "search": {"dollars": 1.063, "questions": 285}},
+  "lvbench15": {"search_and_even": {"dollars": 2.305, "questions": 201}},
+  "note": "The search agent takes the global view and the first looks from the stored record of an earlier agent ('first'), so its full cost is both together. On LVBench the search and the evenly spread looks were billed together and are divided by their images."
+}

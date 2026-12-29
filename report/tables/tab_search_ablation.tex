@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{7B} & \multicolumn{2}{c}{35B} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Minutes & Images & 15 & 30 & 15 & 30 \\
+\midrule
+Single pass & 32 & 2.5 & 1.5 & 15.9 & 7.5 \\
+Even looks & 317 & 13.9 & 8.5 & 15.4 & 9.0 \\
+\midrule
+Scan & 176 & 11.4 & 6.0 & 13.9 & 8.0 \\
+\ \ + search & 272 & \textbf{16.9} & 11.9 & 17.4 & 11.4 \\
+\rowcolor{ours}\ \ + check (ours) & 320 & 15.4 & \textbf{13.4} & \textbf{18.9} & \textbf{11.9} \\
+\bottomrule
+\end{tabular}

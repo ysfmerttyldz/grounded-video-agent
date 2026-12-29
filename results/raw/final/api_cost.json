@@ -1,0 +1,20 @@
+{
+  "model": "Qwen4-35B",
+  "input_per_mtok": 0.06,
+  "output_per_mtok": 0.36,
+  "total_of_the_project": 17.6,
+  "dollars_per_1000_questions": {
+    "NExT-GQA": {
+      "single": 0.2699,
+      "agent": 5.0075
+    },
+    "DeVE-QA": {
+      "single": 0.1884,
+      "agent": 5.8622
+    },
+    "LVBench, 15 min": {
+      "single": 0.2542,
+      "agent": 9.4803
+    }
+  }
+}

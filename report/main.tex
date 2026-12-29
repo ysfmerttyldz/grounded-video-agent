@@ -1,0 +1,143 @@
+\documentclass{article}
+\usepackage{iclr2027_conference,times}
+\input{math_commands.tex}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl} % coloured rows of the tables
+\usepackage{wrapfig}  % small tables next to the text
+\definecolor{band}{HTML}{EFEFEF}
+\definecolor{ours}{HTML}{E3EEFB}
+\definecolor{linkblue}{HTML}{1F4E9E}
+\input{tables/numbers.tex} % All results in the text, written by scripts/make_search_tables.py
+\hypersetup{colorlinks,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue}
+
+
+\title{Agentic Temporal Search for Grounded Video Question Answering}
+
+% Same layout as the official template: name, affiliation, address; \And puts the authors side by side.
+\author{Yusuf Mert Y{\i}ld{\i}z \\
+Hacettepe University \\
+Ankara, T\"urkiye
+\And
+Yavuz Bahad{\i}r Ta\c{s}k{\i}ran \\
+Hacettepe University \\
+Ankara, T\"urkiye}
+
+\iclrfinalcopy % Shows the author names. This is a course report, not an anonymous submission.
+\begin{document}
+\maketitle
+\lhead{AID 401 course project report} % Replaces the "Published at ICLR" header, which would be untrue.
+
+% LIMIT: 6 pages excluding references.
+
+\begin{abstract}
+Vision-language models answer many questions about videos correctly, but a correct answer does not show that the model has observed the moment that supports it. Grounded video question answering therefore asks for the answer together with the video segment that contains its evidence. Most models look at a fixed set of evenly spaced frames in a single pass, and in a long video the decisive moment often lies between these frames. In this work, we present a training-free agent that searches a video for the answer and its evidence at the same time. The agent first scans every part of the video. It then opens the most promising place, looks at its pieces, returns to another place if they disappoint, and finally checks the best places again with more frames. We evaluate the agent with a 4-bit quantized Qwen2.5-VL-7B model and with the larger Qwen4-35B model on NExT-GQA, DeVE-QA and parts of LVBench of up to 30 minutes. With the smaller model, the share of correct answers with correct evidence rises on every dataset. On NExT-GQA, whose videos are too short for the search step, the scan and the check alone raise it from \SingleSevenNext\,\% to \AgentSevenNext\,\% over 1,500 questions. On videos of 30 minutes, it rises from \SingleSevenThirty\,\% to \AgentSevenThirty\,\%, which is \CountAgentSevenThirty{} instead of \CountSingleSevenThirty{} of 201 questions, and the search contributes the largest part. With the larger model, the change depends on the dataset and is not certain. Evenly spread looks with nearly the same number of images already bring most of the gain of the smaller model. On long videos, the agent is ahead of them in every run, but no single difference is certain, and it needs about ten times as many images as a single pass.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig_zoom.pdf}
+\caption{From 30 minutes to five seconds, a real search on LVBench with Qwen2.5-VL-7B. Bars show how strongly each part supports the chosen answer after the scan, and blue parts are opened in the search. The single pass gives the same correct answer, but the wrong moment.}
+\label{fig:zoom}
+\end{figure}
+Answering a question about a video often depends on a single short moment. Recent vision-language models achieve high accuracy on questions about causes and the order of events \citep{xiao2021nextqa} as well as on longer videos \citep{mangalam2023egoschema}, but their accuracy does not reveal whether they have observed this moment. \citet{xiao2024nextgqa} therefore require a model to return the supporting video segment together with its answer. The best model in their study answers 69\,\% of the questions correctly, but only about 16\,\% with correct evidence. The problem grows with the length of the video. If 32 frames are spread over 30 minutes, an event of a few seconds is easily missed. Figure~\ref{fig:zoom} shows a case in which a single pass names the correct object but points to a moment four minutes too early. Agents such as VideoAgent \citep{wang2024videoagent} and VideoTree \citep{wang2025videotree} search for relevant frames over several rounds and are evaluated by the accuracy of their answers. T* \citep{ye2025tstar} also compares the selected frames with human annotations, but separately from the answers. It remains unclear how often a search leads to a correct answer together with its correct evidence. In this work, we address this question and make three contributions. First, we present a training-free agent that searches for the answer and its evidence at the same time. It looks at every part of the video once, spends the rest of its budget on the most promising places, and can return to an earlier place at any time. Second, we evaluate the agent by its evidence and compare it not only with a single pass, but also with the same number of looks spread evenly over the video, which shows how much of the gain comes from looking more often. Third, we study when such a search is useful, with two Qwen models of different size \citep{bai2025qwen25vl} and three datasets, NExT-GQA, DeVE-QA \citep{qin2025deveqa} and LVBench \citep{wang2024lvbench}, with videos from a few seconds to 30 minutes. The agent clearly improves the evidence of the smaller model on all three datasets, while the change for the larger model is not certain. In many of the remaining errors, the agent has already observed the right moment but does not recognize it.
+
+\section{Related work}
+\label{sec:related}
+NExT-GQA \citep{xiao2024nextgqa} extends NExT-QA with the video segments that support each answer and shows that models with high accuracy often fail to locate the evidence. To address this task, VideoMind \citep{liu2025videomind} trains LoRA adapters for a planner, a grounder, a verifier and an answerer on a shared base model, while DiffGround \citep{lee2026diffground} is training-free and expands selected keyframes into segments. Another line of work studies which frames a model should observe in a long video. VideoAgent \citep{wang2024videoagent} and VideoTree \citep{wang2025videotree} refine the selected frames over several rounds, T* \citep{ye2025tstar} zooms in over time and space, and FOCUS \citep{zhu2025focus} treats the selection as a multi-armed bandit problem. The work closest to ours is BeliefSearch \citep{tang2026beliefsearch}, of which only the abstract is available to us. It uses a belief over video segments to decide where to look and when to stop, but it is trained with rewards, whereas our agent requires no training and is evaluated on its evidence. Our clip questions follow FV-Action \citep{huang2026fvaction} and REZE \citep{li2026reze}, which locate a described event by asking a model about short clips. We combine such questions with answer options, the temporal relation to an event and a search from coarse to fine, so that the agent has to find the answer and its evidence jointly.
+
+\section{System design}
+\label{sec:system}
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig_overview.pdf}
+\caption{Overview of the search agent. The search loop always continues with the best place in its list, so it can go deeper or return to a place that it has seen before. The lower bar shows the images used for a video of 30 minutes.}
+\label{fig:overview}
+\end{figure}
+Given a video, a question and a set of answer options, our goal is to predict the correct option together with the video segment that supports it. Figure~\ref{fig:overview} illustrates the steps of our search agent. Since vision-language models are better at recognizing an event than at stating when it happens \citep{huang2026fvaction}, the agent never asks for a timestamp. It instead uses the probabilities that the model assigns to the option letters and to \emph{Yes} and \emph{No}. The search begins with a global view of 32 evenly spaced frames, which yields an initial probability $g_o$ for each option $o$. A small set of rules then determines from the wording of the question which event it refers to and when the evidence is expected relative to this event. For \emph{What did he do after sitting down?}, it is expected after the event \emph{sitting down}. Questions that start with \emph{where} or \emph{how many} usually concern the whole video, so the agent answers them without a search and returns the middle of the video as evidence. For all other questions, the video is divided into at most 48 parts of at least two seconds. In a video of 30 minutes, a part has a length of 38 seconds. The agent looks at a place by extracting three frames from it, and the model answers a separate yes/no question for the event and for each option. This gives the probability $v_i$ that place $i$ shows the event and the probability $s_{o,i}$ that it supports option $o$. A place should count as evidence only if it supports the option and the event occurs at the expected time relative to it. We therefore use the geometric mean
+\begin{equation}
+e_{o,i} = \sqrt{s_{o,i} \cdot \max_{j \in N(i)} v_j},
+\label{eq:evidence}
+\end{equation}
+where $N(i)$ contains place $i$ itself and the observed places whose centre lies at most 10 seconds before its own for the relation \emph{after}, at most 10 seconds after it for \emph{before}, and at most 3 seconds away if both happen at the same time. Without an event, the evidence score is $s_{o,i}$. After each round, the agent combines the global view with the strongest evidence found so far to obtain its belief over the options:
+\begin{equation}
+b_o \propto g_o \cdot \sqrt{\max_i e_{o,i}}.
+\label{eq:belief}
+\end{equation}
+A constant of $10^{-4}$ is added to $g_o$ and to the maximum, so that the belief is always defined. All places that were seen stay in a list and are ordered by their expected support $\sum_o b_o\, e_{o,i}$. In each round of the search, the agent takes the best place that is long enough to be cut, divides it into four pieces, or into two if it is shorter than 20 seconds, and looks at each piece. The pieces take the position of the place in the list, and all scores are updated. If the pieces confirm the first impression, one of them is the best place of the next round and the agent goes deeper. Otherwise, another place is now the best one, and the agent returns to it. The three best parts of the scan are always opened first, so that a single wrong favourite cannot use up the budget. A place is cut as long as it is longer than 7.5 seconds, and the search ends after 32 looks. The agent then checks the six best places again with eight frames each and takes the geometric mean of the old and the new scores. It returns the option with the highest belief and the five seconds around the checked place with the strongest evidence for this option. In videos shorter than six minutes, no part is long enough to be cut. There, the agent observes all parts and directly continues with the check. The wording of the questions and the constants of Equations~\ref{eq:evidence} and \ref{eq:belief} were determined on the validation set of NExT-GQA. The budget was fixed before the first run of this agent, and all settings are the same in every run.
+
+\section{Baselines}
+\label{sec:baselines}
+We compare the agent with two baselines. The first one is a single pass, which receives 32 evenly spaced frames with their timestamps and predicts the answer and the supporting segment in one response. The second one, evenly spread looks, has nearly the same number of images as the agent and shows whether the agent uses them better. It shares the global view, the scan and the yes/no questions with the agent, but not its search and its check. On videos of 15 and 30 minutes, it looks at the 47 borders between neighbouring parts. On shorter videos, where the agent only checks, it spends the images of the check on 16 evenly spread looks. For a fair comparison, the segments of all methods are set to five seconds around their centre.
+
+\section{Evaluation}
+\label{sec:evaluation}
+\begin{table}[t]
+\caption{Main results (\%). A@G denotes Acc@GQA. Bold marks the best value. The last two rows of each model give the difference of the agent in A@G to each baseline with its 95\,\% interval, bold if it lies above zero.\Unfinished}
+\label{tab:main}
+\vspace{4pt}\centering\footnotesize\setlength{\tabcolsep}{1.7pt}
+\input{tables/tab_search.tex}
+\end{table}
+\subsection{Datasets}
+From the test set of NExT-GQA, whose videos are mostly shorter than one minute, we randomly select 1,500 questions. From DeVE-QA, we use 300 questions about videos of a few minutes. From LVBench, whose videos last at least 30 minutes, we select 201 questions with short evidence and cut a part of 5, 15 or 30 minutes at a random position around it, so that the same questions are asked at three lengths. In DeVE-QA and LVBench, the evidence covers at most a quarter of the video.
+
+\subsection{Models and metrics}
+Our main model is Qwen2.5-VL-7B, which runs locally with 4-bit quantization. Since a small model may benefit from a search only because it is weak, we also wanted to test the agent with a larger model from the same family. We chose Qwen4-35B-A3B \citep{qwen2026qwen435b}, in short Qwen4-35B, a mixture-of-experts model with 35 billion parameters. Since it is also a newer model, differences cannot be explained by the size alone. It runs over the OpenRouter API without its reasoning mode and, because of its cost, on 200 of the NExT-GQA questions. We report the accuracy of the answers (Acc) and, following \citet{xiao2024nextgqa}, Acc@GQA as our main metric. It counts a correct answer only if at least half of the predicted segment lies inside the annotated evidence. A@U requires an intersection over union of at least 0.3. All intervals are 95\,\% bootstrap intervals.
+
+\subsection{Main results}
+Table~\ref{tab:main} and Figure~\ref{fig:results}a present the main results. With Qwen2.5-VL-7B, the agent gives a correct answer with correct evidence far more often than the single pass on every dataset, on videos of 30 minutes for \CountAgentSevenThirty{} instead of \CountSingleSevenThirty{} of the 201 questions. Evenly spread looks are a much stronger baseline. On long videos, the agent is ahead of them in all four runs, by \ChoiceAll{} points in an exploratory analysis of all runs together, but no single difference is certain. On videos of 5 minutes, the larger model gains from the agent (\ChoiceLargeFive), whereas the smaller one does better with evenly spread looks (\ChoiceSevenFive). Since they answer the questions on long videos at least as accurately, the higher accuracy of the agent there does not come from its search. With Qwen4-35B, no difference to the single pass is certain, and the agent is behind it on DeVE-QA and on 5 minutes. On the same 200 questions of NExT-GQA, the gain of the smaller model is larger by \GapNext{} points. We therefore claim better evidence for the smaller model only.
+
+\newpage % The ablations start on a new page, below Figure 3
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{figures/fig_results.pdf}
+\caption{(a) Correct answers with correct evidence for both models. The intervals of the differences are given in Table~\ref{tab:main}. (b) What each step of the agent adds to the single pass on videos of 30 minutes with Qwen2.5-VL-7B.\StarNote}
+\label{fig:results}
+\end{figure}
+\section{Ablations}
+\label{sec:ablations}
+\begin{wraptable}{r}{0.47\linewidth}
+\vspace{-22pt}
+\caption{Ablation on LVBench (Acc@GQA in \%) for both models and different video lengths in minutes. The lower part stops the agent after each step. \emph{Images} is the largest number per question.\LongNote}
+\label{tab:ablation}
+\vspace{2pt}\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\input{tables/tab_search_ablation.tex}
+\vspace{-6pt}
+\end{wraptable}
+Since the scores of all looks are stored, we can stop the agent after each step without a new run. Table~\ref{tab:ablation} and Figure~\ref{fig:results}b show the results. The scan alone is not sufficient, because its parts are much longer than most of the evidence. The search improves the result in all four runs, and for the smaller model its contribution is above zero at both lengths (\StepSearchSevenFifteen{} and \StepSearchSevenThirty). The check changes the result only slightly, and for the smaller model on 15 minutes it even lowers it (\StepCheckSevenFifteen). In short videos, only the check follows the scan. With the smaller model, it adds a small but certain amount on NExT-GQA (\StepCheckSevenNext), but it does not help on videos of 5 minutes (\StepCheckSevenFive). Looking at the video in short clips already brings most of the gain of the smaller model without any choice, whereas it does not help the larger one reliably. The advantage of the agent over evenly spread looks belongs to the search and the check together. Without its check, the difference over all runs in Table~\ref{tab:ablation} is no longer certain (\ChoiceNoCheck), so it does not prove the value of the search alone.
+
+\section{Computational cost}
+\label{sec:cost}
+\begin{wraptable}[14]{r}{0.47\linewidth}
+\vspace{-22pt}
+\caption{Measured cost. Times are from an NVIDIA L4 with two questions at once. Factors are computed before rounding.}
+\label{tab:cost}
+\vspace{2pt}\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\input{tables/tab_search_cost.tex}
+\vspace{-6pt}
+\end{wraptable}
+The better evidence has a clear price (Table~\ref{tab:cost}). The local runs of Qwen2.5-VL-7B only cost computing time. On videos of 30 minutes, a single pass answers a question within seconds, whereas the agent needs almost two minutes for about ten times as many images. Qwen4-35B is paid by tokens, at \$0.06 per million input tokens and \$0.36 per million output tokens on OpenRouter. Here, the price grows more than the number of images. The local model reads the images of a place once and then answers all yes/no questions about it, but over the API each question is a separate request that sends the images again. Even so, 1,000 questions cost less than ten dollars with the agent. On LVBench, this price is its share of a common bill with the evenly spread looks. The agent uses fewer images on average than the 320 of Table~\ref{tab:ablation}, since some questions need no search. The cost does not grow further on long videos, because the number of parts is limited to 48 and the search to 32 looks. In total, we spent about \$18 on the API, including pilot runs and experiments not reported here.
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+The results suggest that the agent is most useful for a small model, which often answers correctly in a single pass without pointing to the right moment. Its gain does not grow with the length of the video. The results also show where the agent still fails. On videos of 30 minutes, the agent looks at a short piece inside the annotated evidence for \InsideSevenThirty\,\% of the searched questions with the smaller model and for \InsideLargeThirty\,\% with the larger one, but only \FoundSevenThirty\,\% and \FoundLargeThirty\,\% of these questions are finally answered correctly with correct evidence. The agent thus often sees the right moment but does not recognize it as such, and better scores for short clips would probably help more than a larger budget. Several limitations remain. A single pass with as many images as the agent is missing for the long videos, and so is a comparison with a published method. The order of the search is determined by a fixed rule on the scores of the model, and the model does not plan its steps in words. The agent was designed after we had studied the errors of an earlier version on LVBench, so its advantage there should be confirmed on new questions. The annotation contains one segment per question, although the same object can be visible at several times. The time window of ten seconds is shorter than the parts of the scan in long videos, so that the scan relates an event to its evidence only within the same part. Questions with \emph{where} and \emph{how many} make up 9\,\% of LVBench, and the agent never finds their evidence. The segments of five seconds also need care, because Acc@GQA favours short segments. They do not explain the gain of the smaller model, which is even larger against the original segments of the single pass (\OwnGainSevenNext{} on NExT-GQA), and always returning the middle of the video reaches only \MiddleSevenNext\,\% there. However, five seconds cannot reach an intersection over union of 0.3 when the evidence is longer than 17 seconds, as in about half of the questions of DeVE-QA and LVBench. With its original segments, the larger model therefore has a higher A@U in a single pass than with the agent.
+
+\section{Conclusion}
+We presented a training-free agent that scans a video, searches its most promising places from coarse to fine and checks them before it answers. With a small model, it gives correct answers with correct evidence more often than a single pass on all three datasets and at every video length. With a larger model, the change is not certain. Most of the gain comes from looking at the video in many short clips. On long videos, the agent is ahead of evenly spread looks in every run, but the value of choosing where to look is not proven. In many of the remaining errors, the agent has observed the right moment but has not recognized it.
+
+\subsubsection*{Code}
+The code with all prompts and settings and the stored results are available at \url{https://github.com/ysfmerttyldz/grounded-video-agent}.
+
+\subsubsection*{Author contributions}
+Both authors worked together on the method, implementation, experiments, analysis and report.
+
+% The course limit excludes only the references, so this statement also has to fit on page 6.
+\subsubsection*{AI use statement}
+We used Claude Code for writing and testing code, planning and analysing experiments, searching the literature, creating figures and tables, and drafting and editing this report.
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+\end{document}

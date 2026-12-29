@@ -1,0 +1,62 @@
+{
+  "7b_nextgqa": {
+    "model": "Qwen2.5-VL-7B",
+    "dataset": "NExT-GQA",
+    "answered": 1500,
+    "questions": 1500
+  },
+  "7b_deveqa": {
+    "model": "Qwen2.5-VL-7B",
+    "dataset": "DeVE-QA",
+    "answered": 300,
+    "questions": 300
+  },
+  "7b_lvbench": {
+    "model": "Qwen2.5-VL-7B",
+    "dataset": "LVBench, 5 min",
+    "answered": 201,
+    "questions": 201
+  },
+  "7b_lvbench15": {
+    "model": "Qwen2.5-VL-7B",
+    "dataset": "LVBench, 15 min",
+    "answered": 201,
+    "questions": 201
+  },
+  "7b_lvbench30": {
+    "model": "Qwen2.5-VL-7B",
+    "dataset": "LVBench, 30 min",
+    "answered": 201,
+    "questions": 201
+  },
+  "35b_nextgqa": {
+    "model": "Qwen4-35B",
+    "dataset": "NExT-GQA",
+    "answered": 200,
+    "questions": 200
+  },
+  "35b_deveqa": {
+    "model": "Qwen4-35B",
+    "dataset": "DeVE-QA",
+    "answered": 300,
+    "questions": 300
+  },
+  "35b_lvbench": {
+    "model": "Qwen4-35B",
+    "dataset": "LVBench, 5 min",
+    "answered": 201,
+    "questions": 201
+  },
+  "35b_lvbench15": {
+    "model": "Qwen4-35B",
+    "dataset": "LVBench, 15 min",
+    "answered": 201,
+    "questions": 201
+  },
+  "35b_lvbench30": {
+    "model": "Qwen4-35B",
+    "dataset": "LVBench, 30 min",
+    "answered": 201,
+    "questions": 201
+  }
+}

@@ -1,0 +1,19 @@
+# Exact versions of the environment that produced our results (Python 3.12, Windows 11, RTX 3060).
+# torch and torchvision come from the CUDA index, see requirements.txt.
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+transformers==5.15.0
+accelerate==1.15.0
+bitsandbytes==0.50.2
+# sentencepiece: not installed
+protobuf==7.36.0
+remotezip==0.12.6
+opencv-python==5.0.0.93
+pillow==12.3.0
+numpy==2.5.2
+pandas==3.0.5
+pyyaml==6.0.3
+tqdm==4.70.0
+matplotlib==3.11.1
+jupyter==1.1.1
+pytest==9.1.1

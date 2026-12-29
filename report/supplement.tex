@@ -1,0 +1,143 @@
+% Supplement to the report: everything that is needed to rebuild the agent. It is not part of the six pages.
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\makeatletter\def\verbatim@font{\ttfamily\footnotesize}\makeatother
+\usepackage{graphicx,times,amsmath,booktabs,array,float}
+\title{Supplement: details of the search agent}
+\author{Yusuf Mert Y{\i}ld{\i}z \and Yavuz Bahad{\i}r Ta\c{s}k{\i}ran}
+\date{}
+\input{tables/numbers.tex}
+\begin{document}
+\maketitle
+\sloppy
+This supplement describes the agent of the report in full. The code is in \texttt{src/long\_search.py}, the scores of a place are computed in \texttt{src/agent/scan.py}, and the question rules are in \texttt{src/parsing.py}. The notebook contains a simple version of the agent, and a test checks that both give the same results.
+
+\section{Pseudocode}
+\begin{verbatim}
+g = option probabilities from 32 uniform frames                      # global view
+relation, event = question_rules(question)
+if relation is "overview":                                           # where / how many
+    if max(g) < 0.9:
+        g = g * option probabilities from up to 96 frames of the whole video
+    return argmax(g), 5 seconds in the middle of the video
+
+divide the video into n = min(48, duration / 2 s) parts              # scan
+places = look at every part with 3 frames                            # v_i and s_{o,i}
+favourites = the 3 parts with the highest support sum_o b_o e_{o,i}
+
+looks = 32                                                           # search
+repeat:
+    e = evidence of all places, b = belief                           # Eq. 1 and 2
+    candidates = places that are not open, are longer than 7.5 s
+                 and whose pieces fit into the remaining looks
+    if there are no candidates: stop
+    place = next favourite if it is a candidate, else the candidate with the highest support
+    open the place: cut it into 4 pieces, or into 2 if it is shorter than 20 s
+    look at every piece with 3 frames and add it to the places
+    looks = looks - number of pieces
+
+best = the 6 places that are not open with the highest support       # check
+for every place in best:
+    look at it again with 8 frames
+    its scores = geometric mean of the old and the new scores
+e = evidence of all places, b = belief
+answer = argmax b
+return answer, 5 seconds around the place in best with the highest e_{answer,i}
+\end{verbatim}
+The set $N(i)$ in Eq.~1 always contains place $i$ itself. In the belief, $10^{-4}$ is added to $g_o$ and to $\max_i e_{o,i}$, so it is defined even if every score is zero. A place that was opened keeps its scores and still counts in the belief, but it cannot be returned as evidence. A segment that would cross the start or the end of the video is moved inside it. If two places have the same support, the earlier one in the list is taken.
+
+\section{Settings}
+Table~\ref{tab:settings} lists all settings. They are the same for both models and all datasets.
+\begin{table}[H]
+\caption{Settings of the search agent.}
+\label{tab:settings}
+\vspace{4pt}\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & Setting & Value \\
+\midrule
+Global view & frames & 32 \\
+Scan & parts & at most 48, at least 2 s long \\
+ & frames of a look & 3 \\
+Search & looks & 32 \\
+ & parts that are always opened & 3 \\
+ & pieces of a place & 4, or 2 below 20 s \\
+ & shortest place that is cut & 7.5 s \\
+Check & places and frames of each & 6 and 8 \\
+Evidence & time between event and place & 10 s (\emph{after}, \emph{before}), 3 s (\emph{during}) \\
+Belief & exponent of the evidence & 0.5 \\
+Output & length of the segment & 5 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent The largest number of images is $32 + 48 \cdot 3 + 32 \cdot 3 + 6 \cdot 8 = 320$. The evenly spread looks use $32 + 48 \cdot 3 + 47 \cdot 3 = 317$ images: after the scan, they look at each of the 47 borders between neighbouring parts with the length of a part. They use Eq.~1 and 2 in the same way, but they have no check. In videos shorter than six minutes, the agent has no search and uses at most $32 + 48 \cdot 3 + 6 \cdot 8 = 224$ images. There, the evenly spread looks replace the 48 images of the check by 16 further looks with 3 frames, centred on borders that are spread evenly over the video. This rule was fixed before any of these looks was asked.
+
+\section{Question rules}
+The rules read only the text of the question and never the question type of the dataset. They are applied in the order of Table~\ref{tab:rules}.
+
+\begin{table}[h]
+\caption{Rules that find the event of a question and the expected time of the evidence.}
+\label{tab:rules}
+\vspace{4pt}\centering\small
+\begin{tabular}{@{}p{0.27\linewidth}p{0.3\linewidth}p{0.35\linewidth}@{}}
+\toprule
+Question contains & Event & Evidence counts if the event is visible \\
+\midrule
+\emph{after} X, \emph{before} X & X & up to 10 s before (\emph{after}) or after (\emph{before}) the place \\
+\emph{when}, \emph{while} or \emph{as} X & X & at most 3 s away \\
+starts with \emph{why} or \emph{how} and an auxiliary verb & the rest of the question & at most 3 s away \\
+starts with \emph{where} or \emph{how many} & none & no search (overview) \\
+none of these & none & always, the option alone decides \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent If the question names a part of the video, such as \emph{at the start}, \emph{in the middle} or \emph{at the end}, the event probability of a place at relative time $t \in [0, 1]$ is multiplied by $\exp(-2\,|t - t_0|)$ with $t_0 = 0$, $0.5$ or $1$. If there is no event, the option probabilities are multiplied instead.
+
+\section{Prompts}
+The probabilities are read from the next-token distribution over the option letters, or over \emph{Yes} and \emph{No}.
+
+\noindent\textbf{Global view.}
+\begin{verbatim}
+The images are frames of one video of {duration} seconds, each preceded by its timestamp.
+{question and options}
+
+Answer the question from the frames. Reply with the option letter only.
+\end{verbatim}
+\textbf{Event in a place.}
+\begin{verbatim}
+Does this clip show the following: {event}? Answer Yes or No.
+\end{verbatim}
+\textbf{Option in a place.}
+\begin{verbatim}
+A question about this video: {question}?
+Proposed answer: {option}
+Does this clip show the moment that supports this answer? Answer Yes or No.
+\end{verbatim}
+
+\section{Selection of the questions}
+NExT-GQA contributes 1,500 questions drawn at random from its test set. The larger model answers 200 of them. The questions of DeVE-QA come from videos of two to four minutes whose evidence covers at most a quarter of the video, one question per video. From LVBench we take questions with four options whose evidence lasts between 5 and 75 seconds. Questions about temporal grounding and summarization are left out, and so are questions whose wording refers to the whole video or to a time in it. For every question, a part of 5, 15 or 30 minutes is cut at a random position that contains the evidence. The videos were chosen by the size of their files, the smallest first, until there were 200 questions. This gives 201 questions on 39 videos. The rule was written down before any run on this dataset, but the search agent was designed after errors of an earlier version on it had been studied.
+
+\section{All differences with intervals}
+Table~\ref{tab:gains} lists the differences for every measure. The last column stops the agent before its check, because the evenly spread looks have no check either.
+\begin{table}[H]
+\caption{Differences in points with 95\,\% bootstrap intervals over videos. A@G requires IoP $\geq 0.5$ and A@U requires IoU $\geq 0.3$, both together with a correct answer.\GainNote}
+\label{tab:gains}
+\vspace{4pt}\centering
+\resizebox{\linewidth}{!}{\input{tables/tab_search_gains.tex}}
+\end{table}
+
+\section{Reproducibility}
+The smaller model is \texttt{unsloth/Qwen2.5-VL-7B-Instruct-unsloth-bnb-4bit} (revision \texttt{02c0940}), whose language model is quantized to 4 bits with bitsandbytes and whose vision encoder is not quantized. The larger model is \texttt{qwen/qwen4-35b-a3b} on OpenRouter without its reasoning mode. Frames have at most 448 pixels on the longer side. All free text is generated with greedy decoding. The seed for drawing questions and for the bootstrap is 42, and every interval uses 10,000 draws of videos. The final predictions of all methods are stored in \texttt{results/raw/final}, and \texttt{requirements-lock.txt} lists the versions of the packages. The search agent takes the global view and the first looks from the record of an earlier agent, so nothing is computed twice.
+\begin{verbatim}
+python scripts/run.py --method baseline --dataset nextgqa --split test --n 1500
+python scripts/run.py --method adaptive --dataset nextgqa --split test --n 1500
+python scripts/run_new_agent.py --model 7b --dataset nextgqa
+python scripts/run_even_short.py --model 7b --dataset nextgqa
+python scripts/run_long_search.py --half both --length 30
+python scripts/make_search_tables.py
+python scripts/make_search_figures.py
+\end{verbatim}
+\end{document}

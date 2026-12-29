@@ -1,0 +1,22 @@
+{
+  "n": 2,
+  "Acc": 100.0,
+  "Acc_l": 100.0,
+  "mIoP": 0.0,
+  "IoP@0.5": 0.0,
+  "mIoU": 0.0,
+  "IoU@0.5": 0.0,
+  "Acc@GQA": 0.0,
+  "Acc@GQA_IoU": 0.0,
+  "IoP@0.5|right": 0.0,
+  "IoP@0.5|wrong": NaN,
+  "avg_segment_seconds": 5.0,
+  "avg_n_frames": 95.0,
+  "avg_images": 95.0,
+  "avg_calls": 22.0,
+  "avg_input_tokens": 38794.0,
+  "avg_output_tokens": 85.0,
+  "avg_model_seconds": 20.0364695500175,
+  "avg_total_seconds": 21.299244200024987,
+  "max_gpu_gb": 0.0
+}
