@@ -119,7 +119,7 @@ The [notebook](notebooks/AID401_project.ipynb) needs an NVIDIA GPU with 12 GB of
 
 **On a local computer**, follow the steps under Setup and install [ffmpeg](https://ffmpeg.org). Then start `jupyter notebook notebooks/AID401_project.ipynb` and choose *Run → Run All Cells*.
 
-The number of live questions is 5. Set the environment variable `AID401_N` to change it.
+The notebook has three modes. **Replay** is always active and computes all tables and figures from our stored predictions. **Live sample** is the default and runs the three methods on 20 questions of NExT-GQA, next to one video of 30 minutes. **Live full** runs all 1,500 questions of NExT-GQA and takes many hours. It starts with the environment variable `AID401_N=1500`.
 
 ## Reproduce the results
 
