@@ -105,9 +105,25 @@ pip install -r requirements.txt
 
 The data is not part of this repository. If it is in another folder, set `AID401_DATA` to its path. Layout, statistics and licences are in [data/README.md](data/README.md). The notebook and all runs of the 7B model need no API key. The runs of the 35B model read `OPENROUTER_API_KEY` from the environment. All variables are listed in [.env.example](.env.example), and no key is stored in this repository.
 
+## Run the notebook
+
+The [notebook](notebooks/AID401_project.ipynb) needs an NVIDIA GPU with 12 GB of memory and no API key. It downloads the model, the videos of its live questions and one long video (220 MB) on its own.
+
+**On Google Colab**
+
+1. Open the [notebook in Colab](https://colab.research.google.com/github/ysfmerttyldz/grounded-video-agent/blob/main/notebooks/AID401_project.ipynb).
+2. Choose a GPU under *Runtime → Change runtime type*.
+3. Choose *Runtime → Run all*. The first cell downloads this repository and installs the packages. The message that no Hugging Face token was found can be ignored.
+4. Check that every cell has finished without an error and that no warning about a fake model appears.
+5. To keep the outputs, choose *File → Download → Download .ipynb*, replace `notebooks/AID401_project.ipynb` with this file and commit it.
+
+**On a local computer**, follow the steps under Setup and install [ffmpeg](https://ffmpeg.org). Then start `jupyter notebook notebooks/AID401_project.ipynb` and choose *Run → Run All Cells*.
+
+The number of live questions is 5. Set the environment variable `AID401_N` to change it.
+
 ## Reproduce the results
 
-The easiest start is the [notebook](notebooks/AID401_project.ipynb). It explains the baseline and the agent, runs both on a few questions and computes all results from the stored predictions in [`results/raw/final`](results/raw/final). It also runs on Google Colab with a GPU.
+The easiest start is the [notebook](notebooks/AID401_project.ipynb). It explains the baseline and the agent, runs both on a few questions and computes all results from the stored predictions in [`results/raw/final`](results/raw/final).
 
 ```bash
 pytest                                                          # fast tests, no GPU
