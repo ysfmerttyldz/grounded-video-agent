@@ -130,6 +130,16 @@ def load(model: str, dataset: str) -> dict | None:
             "videos": {q: samples[q].video_id for q in qids}, "size": size, "complete": len(qids) == size}
 
 
+def even_with_check(model: str, dataset: str, data: dict) -> dict | None:
+    """question -> record of the even looks that got the same check as the agent (scripts/run_even_check.py). None until all are answered."""
+    lines = [r for f in glob.glob(f"{RAW}/even_check_{model}_w*.jsonl") for r in map(json.loads, open(f, encoding="utf-8"))]
+    found = {r["qid"]: r["even"] for r in lines if r["dataset"] == dataset}
+    if not found or any(q not in found for q in data["search"]):
+        return None
+    # without a search, both methods give the same answer
+    return {q: {**r, **{k: found[q][k] for k in ("prediction", "pred_segment")}} if found[q] else r for q, r in data["search"].items()}
+
+
 def gain(data: dict, ours: dict, others: dict, metric: str = "Acc@GQA") -> tuple[float, float, float]:
     """Mean paired difference in points and its 95 % interval over videos."""
     mean, drawn = analysis.bootstrap(analysis.values(ours, metric), analysis.values(others, metric), data["videos"])

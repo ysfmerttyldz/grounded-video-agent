@@ -21,7 +21,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 from make_search_figures import by_step  # noqa: E402
 from make_search_tables import api_price  # noqa: E402
-from src.eval.search_runs import DATASETS, MODELS, RAW, load, rows  # noqa: E402
+from src.eval.search_runs import DATASETS, MODELS, RAW, even_with_check, load, rows  # noqa: E402
 
 OUT = RAW / "final"
 COST = ("images", "calls", "input_tokens", "output_tokens", "model_seconds")
@@ -40,15 +40,6 @@ def measured_cost(model: str, dataset: str) -> dict:
             cost[q] = {"single": {k: kept[q]["single"][k] for k in COST},
                        "agent": {k: round(kept[q]["first"][k] + extra[q]["usage"][k], 3) for k in COST}}
     return cost
-
-
-def even_with_check(model: str, dataset: str, data: dict) -> dict | None:
-    """question -> answer of the even looks that got the same check as the agent. None until all questions are answered."""
-    found = {r["qid"]: r["even"] for r in map(json.loads, (line for f in sorted(RAW.glob(f"even_check_{model}_w*.jsonl")) for line in open(f, encoding="utf-8")))
-             if r["dataset"] == dataset}
-    if not found or any(q not in found for q in data["search"]):
-        return None
-    return {q: found[q] or record for q, record in data["search"].items()}  # without a search, both give the same answer
 
 
 def main() -> None:

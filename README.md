@@ -77,7 +77,7 @@ Brackets are 95 % bootstrap intervals over videos, and bold gains have an interv
 ### Limitations
 
 - **Better evidence for the smaller model only.** With Qwen4-35B, all intervals of the gain over the single pass include zero, and its answers on videos of 15 and 30 minutes are slightly less accurate with the agent.
-- **The search alone is not proven.** The even looks have no check. Without its own check, the agent is no longer certainly better than they are, taking all runs on videos of 15 and 30 minutes together.
+- **The search alone is not proven.** The even looks have no check. Without its own check, the agent is no longer certainly better than they are, taking all runs on videos of 15 and 30 minutes together. If the even looks get the same check, both are about equal (+0.5 points, interval −1.9 to +2.9).
 - **Designed on LVBench.** The agent was designed after a study of errors on LVBench, so its gain there should be confirmed on new questions.
 - **Missing comparisons.** A single pass with as many images as the agent and a published method are not compared on the long videos.
 - **More computation.** On videos of 30 minutes, the agent needs about ten times the images and twelve times the time of a single pass. Over the API, 1,000 questions cost 5 to 10 dollars instead of about 0.25.

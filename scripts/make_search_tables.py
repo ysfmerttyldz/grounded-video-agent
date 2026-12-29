@@ -25,7 +25,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 from make_search_figures import by_step  # noqa: E402
 from make_tables import write  # noqa: E402
 from src.eval import analysis  # noqa: E402
-from src.eval.search_runs import DATASETS, MODELS, RAW, gain, load, parts, rows, share  # noqa: E402
+from src.eval.search_runs import DATASETS, MODELS, RAW, even_with_check, gain, load, parts, rows, share  # noqa: E402
 
 WORDS = {"7b": "Seven", "35b": "Large", "nextgqa": "Next", "deveqa": "Deve", "lvbench": "Five", "lvbench15": "Fifteen", "lvbench30": "Thirty"}
 SMALL = r"{\scriptsize "  # only the table uses small letters for the intervals
@@ -120,6 +120,12 @@ def pooled(numbers: dict) -> None:
         mean, drawn = analysis.bootstrap(run, others, videos)
         numbers[key] = text((mean, *np.percentile(drawn, [2.5, 97.5])))
     numbers["NChoiceAll"] = f"{len(ours):,}"
+    # the comparison that was fixed before its run: the even looks with the same check as the agent, both with 320 images
+    checked = {(m, n): even_with_check(m, n, load(m, n)) for m in MODELS for n in ("lvbench15", "lvbench30")}
+    if all(checked.values()):
+        others = {(m, n, q): v for (m, n), run in checked.items() for q, v in analysis.values(run).items()}
+        mean, drawn = analysis.bootstrap(ours, others, videos)
+        numbers["ChoiceSameCheck"] = text((mean, *np.percentile(drawn, [2.5, 97.5])))
 
 
 def controls(numbers: dict) -> None:
@@ -177,9 +183,11 @@ def ablation_table() -> None:
         column += size
     lines = [" & & " + " & ".join(head) + r" \\", "".join(rule), ["Minutes", "Images", *(f"{n[7:]}{star(d)}" for _, n, d in groups)], r"\midrule"]
     # 32 images of the global view, 48 parts, 32 looks or 47 borders with 3 images each, 6 checked places with 8 images each
-    variants = (("Single pass", 32, "single"), ("Even looks", 32 + 144 + 141, "even"), ("Scan", 32 + 144, "scan"),
+    variants = (("Single pass", 32, "single"), ("Even looks", 32 + 144 + 141, "even"),
+                (r"\ \ with check", 32 + 144 + 96 + 48, "even_check"), ("Scan", 32 + 144, "scan"),
                 (r"\ \ + search", 32 + 144 + 96, "search"), (r"\ \ + check (ours)", 32 + 144 + 96 + 48, "check"))
-    results = [{"single": d["single"], "even": d["even"], **by_step(d)} for _, _, d in groups]
+    results = [{"single": d["single"], "even": d["even"], "even_check": even_with_check(m, n, d), **by_step(d)} for m, n, d in groups]
+    variants = [v for v in variants if all(run[v[2]] for run in results)]
     shares = [[share(run[key]) for run in results] for _, _, key in variants]
     best = [max(row[i] for row in shares) for i in range(len(groups))]
     for (label, images, _), row in zip(variants, shares):
