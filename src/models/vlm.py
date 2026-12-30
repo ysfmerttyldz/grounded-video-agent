@@ -51,6 +51,35 @@ def _avoid_math_attention() -> None:
         sdpa_attention.use_gqa_in_sdpa = lambda *args, **kwargs: False
 
 
+def _attend_in_float32_on_old_cards() -> None:
+    """Keep attention memory low on cards before the Ampere generation, such as the T4 of the free Colab.
+
+    There the memory-saving kernels of PyTorch do not accept bfloat16, the format of the model. PyTorch then falls
+    back to the "math" kernel without a warning, and 32 frames do not fit on 15 GB. The attention alone is computed
+    in float32, which these kernels accept, and its result goes back to bfloat16.
+    """
+    import torch
+    import torch.nn.functional as F
+    from transformers.integrations import sdpa_attention
+
+    if not torch.cuda.is_available() or torch.cuda.get_device_capability() >= (8, 0):
+        return
+    sdpa_attention.use_gqa_in_sdpa = lambda *args, **kwargs: False
+    attend = F.scaled_dot_product_attention
+    if getattr(attend, "in_float32", False):  # a second model in the same session
+        return
+
+    def widen(x):
+        return x.float() if torch.is_tensor(x) and x.dtype == torch.bfloat16 else x
+
+    def in_float32(query, *args, **kwargs):
+        out = attend(widen(query), *map(widen, args), **{k: widen(v) for k, v in kwargs.items()})
+        return out.to(query.dtype)
+
+    in_float32.in_float32 = True
+    F.scaled_dot_product_attention = in_float32
+
+
 def _read_weights_without_mapping() -> None:
     """Windows only: read the checkpoint tensor by tensor instead of mapping the whole file.
 
@@ -95,6 +124,7 @@ class QwenVLM:
         from transformers import AutoConfig, AutoModelForImageTextToText, AutoProcessor
 
         _avoid_math_attention()
+        _attend_in_float32_on_old_cards()
         _read_weights_without_mapping()
         self.max_new_tokens = max_new_tokens
         self.processor = AutoProcessor.from_pretrained(name, revision=revision)
