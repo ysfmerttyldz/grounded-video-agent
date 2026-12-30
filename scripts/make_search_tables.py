@@ -8,7 +8,7 @@ report/tables/tab_search_cost.tex   images, calls, tokens and time of one questi
 report/tables/tab_search_gains.tex  all differences with their intervals, for the supplement
 report/tables/numbers.tex           one LaTeX command per number, for example \\GainSevenDeve, so no result is typed by hand
 
-A run that is not finished yet is left out, and its cells show a dash. Only the even looks of the 7B on NExT-GQA were not completed.
+A run that is not finished yet is left out, and its cells show a dash.
 """
 
 from __future__ import annotations

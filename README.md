@@ -53,7 +53,7 @@ The model is never asked for a timestamp, because small models recognize an even
 <tr><th align="left">Model</th><th align="left">Dataset</th><th>Questions</th><th>Single pass</th><th>Even looks</th><th>Search agent (ours)</th><th>Gain over single pass</th><th>Gain over even looks</th></tr>
 </thead>
 <tbody align="center">
-<tr><td align="left">Qwen2.5-VL-7B</td><td align="left">NExT-GQA</td><td>1,500</td><td>31.7</td><td>–</td><td><b>41.5</b></td><td><b>+9.7</b> <sub>[+7.2, +12.3]</sub></td><td>–</td></tr>
+<tr><td align="left">Qwen2.5-VL-7B</td><td align="left">NExT-GQA</td><td>1,500</td><td>31.7</td><td>41.3</td><td><b>41.5</b></td><td><b>+9.7</b> <sub>[+7.2, +12.3]</sub></td><td>+0.2 <sub>[-1.6, +2.0]</sub></td></tr>
 <tr><td align="left">Qwen2.5-VL-7B</td><td align="left">DeVE-QA</td><td>300</td><td>20.7</td><td>32.0</td><td><b>33.3</b></td><td><b>+12.7</b> <sub>[+6.3, +19.0]</sub></td><td>+1.3 <sub>[-3.3, +5.7]</sub></td></tr>
 <tr><td align="left">Qwen2.5-VL-7B</td><td align="left">LVBench, 5 min</td><td>201</td><td>10.9</td><td><b>30.3</b></td><td>26.9</td><td><b>+15.9</b> <sub>[+9.9, +21.5]</sub></td><td>-3.5 <sub>[-7.4, +0.4]</sub></td></tr>
 <tr><td align="left">Qwen2.5-VL-7B</td><td align="left">LVBench, 15 min</td><td>201</td><td>2.5</td><td>13.9</td><td><b>15.4</b></td><td><b>+12.9</b> <sub>[+7.3, +18.4]</sub></td><td>+1.5 <sub>[-4.1, +7.0]</sub></td></tr>
@@ -68,7 +68,7 @@ The model is never asked for a timestamp, because small models recognize an even
 
 </div>
 
-Brackets are 95 % bootstrap intervals over videos, and bold gains have an interval above zero. *Even looks* is a baseline that spends nearly the same number of images as the agent on evenly spread places. We did not complete the even looks of Qwen2.5-VL-7B on NExT-GQA because of the computational cost.
+Brackets are 95 % bootstrap intervals over videos, and bold gains have an interval above zero. *Even looks* is a baseline that spends nearly the same number of images as the agent on evenly spread places.
 
 <div align="center">
 <img src="report/figures/fig_results.png" width="92%" alt="Acc@GQA of both models and the contribution of every step">
